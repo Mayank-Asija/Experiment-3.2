@@ -1,0 +1,354 @@
+Part A: Dependency Injection in Spring Using Java-Based Configuration
+Objective
+
+Use Spring annotations (@Configuration, @Bean, @Autowired) for dependency injection without XML.
+
+1️ Create Class — Course.java
+package com.example.springdemo;
+
+public class Course {
+    private String courseName;
+
+    public Course(String courseName) {
+        this.courseName = courseName;
+    }
+
+    public void displayCourse() {
+        System.out.println("Enrolled in course: " + courseName);
+    }
+}
+
+2️ Create Class — Student.java
+package com.example.springdemo;
+
+import org.springframework.beans.factory.annotation.Autowired;
+
+public class Student {
+
+    private Course course;
+
+    // Constructor Injection
+    @Autowired
+    public Student(Course course) {
+        this.course = course;
+    }
+
+    public void showDetails() {
+        System.out.println("Student details:");
+        course.displayCourse();
+    }
+}
+
+3️ Java-based Configuration — AppConfig.java
+package com.example.springdemo;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class AppConfig {
+
+    @Bean
+    public Course course() {
+        return new Course("Spring Framework Basics");
+    }
+
+    @Bean
+    public Student student() {
+        return new Student(course());
+    }
+}
+
+4️ Main Class — MainApp.java
+package com.example.springdemo;
+
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+
+public class MainApp {
+    public static void main(String[] args) {
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(AppConfig.class);
+
+        Student student = context.getBean(Student.class);
+        student.showDetails();
+
+        context.close();
+    }
+}
+
+ Output
+
+Student details:
+Enrolled in course: Spring Framework Basics
+
+
+Concepts Demonstrated:
+
+Java-based Spring configuration.
+
+Constructor-based dependency injection.
+
+Spring Context initialization using AnnotationConfigApplicationContext.
+
+Part B: Hibernate Application for Student CRUD Operations
+Objective
+
+Implement CRUD operations on a Student entity using Hibernate ORM and MySQL.
+
+1️ Entity Class — Student.java
+package com.example.hibernateapp;
+
+import javax.persistence.*;
+
+@Entity
+@Table(name = "students")
+public class Student {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    @Column(name = "name")
+    private String name;
+
+    @Column(name = "course")
+    private String course;
+
+    public Student() {}
+
+    public Student(String name, String course) {
+        this.name = name;
+        this.course = course;
+    }
+
+    // Getters and Setters
+}
+
+2️ Hibernate Configuration — hibernate.cfg.xml
+
+(Place this in your src/main/resources folder)
+
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC 
+ "-//Hibernate/Hibernate Configuration DTD 3.0//EN" 
+ "http://hibernate.sourceforge.net/hibernate-configuration-3.0.dtd">
+<hibernate-configuration>
+    <session-factory>
+        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+        <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/testdb</property>
+        <property name="hibernate.connection.username">root</property>
+        <property name="hibernate.connection.password">password</property>
+        <property name="hibernate.dialect">org.hibernate.dialect.MySQL8Dialect</property>
+        <property name="hibernate.hbm2ddl.auto">update</property>
+        <property name="show_sql">true</property>
+
+        <mapping class="com.example.hibernateapp.Student"/>
+    </session-factory>
+</hibernate-configuration>
+
+3️ Main Class — StudentCRUD.java
+package com.example.hibernateapp;
+
+import org.hibernate.*;
+import org.hibernate.cfg.Configuration;
+
+public class StudentCRUD {
+
+    public static void main(String[] args) {
+        SessionFactory factory = new Configuration().configure("hibernate.cfg.xml")
+                                                    .addAnnotatedClass(Student.class)
+                                                    .buildSessionFactory();
+        Session session = factory.openSession();
+
+        try {
+            // CREATE
+            session.beginTransaction();
+            Student s1 = new Student("Mayank", "Java");
+            session.save(s1);
+            session.getTransaction().commit();
+            System.out.println("Student added!");
+
+            // READ
+            session = factory.openSession();
+            Student s = session.get(Student.class, s1.getId());
+            System.out.println("Fetched Student: " + s.getName());
+
+            // UPDATE
+            session.beginTransaction();
+            s.setCourse("Spring Boot");
+            session.update(s);
+            session.getTransaction().commit();
+            System.out.println("Student updated!");
+
+            // DELETE
+            session.beginTransaction();
+            session.delete(s);
+            session.getTransaction().commit();
+            System.out.println("Student deleted!");
+
+        } finally {
+            session.close();
+            factory.close();
+        }
+    }
+}
+
+Output Example:
+
+Student added!
+Fetched Student: Mayank
+Student updated!
+Student deleted!
+
+
+Concepts Demonstrated:
+
+Hibernate configuration and entity mapping.
+
+CRUD operations using Session and transactions.
+
+Auto table creation with hibernate.hbm2ddl.auto.
+
+
+Part C: Transaction Management Using Spring and Hibernate
+Objective
+
+Simulate a banking system with transaction consistency using Spring + Hibernate.
+
+1️ Entity Class — Account.java
+package com.example.bankapp;
+
+import javax.persistence.*;
+
+@Entity
+@Table(name = "account")
+public class Account {
+
+    @Id
+    private int accNo;
+    private String holderName;
+    private double balance;
+
+    public Account() {}
+
+    public Account(int accNo, String holderName, double balance) {
+        this.accNo = accNo;
+        this.holderName = holderName;
+        this.balance = balance;
+    }
+
+    // Getters and Setters
+}
+
+2️ DAO Layer — AccountDAO.java
+package com.example.bankapp;
+
+import org.hibernate.SessionFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Repository;
+import org.hibernate.Session;
+
+@Repository
+public class AccountDAO {
+
+    @Autowired
+    private SessionFactory sessionFactory;
+
+    public Account getAccount(int accNo) {
+        return sessionFactory.getCurrentSession().get(Account.class, accNo);
+    }
+
+    public void updateAccount(Account acc) {
+        sessionFactory.getCurrentSession().update(acc);
+    }
+}
+
+3️ Service Layer — BankService.java
+package com.example.bankapp;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class BankService {
+
+    @Autowired
+    private AccountDAO dao;
+
+    @Transactional
+    public void transferMoney(int fromAcc, int toAcc, double amount) {
+        Account sender = dao.getAccount(fromAcc);
+        Account receiver = dao.getAccount(toAcc);
+
+        sender.setBalance(sender.getBalance() - amount);
+        receiver.setBalance(receiver.getBalance() + amount);
+
+        dao.updateAccount(sender);
+        dao.updateAccount(receiver);
+
+        System.out.println("Transaction successful!");
+    }
+}
+
+4️ Configuration — AppConfig.java
+package com.example.bankapp;
+
+import org.springframework.context.annotation.*;
+import org.springframework.orm.hibernate5.HibernateTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.hibernate.SessionFactory;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import javax.sql.DataSource;
+import java.util.Properties;
+
+@Configuration
+@ComponentScan(basePackages = "com.example.bankapp")
+@EnableTransactionManagement
+public class AppConfig {
+
+    @Bean
+    public DataSource dataSource() {
+        DriverManagerDataSource ds = new DriverManagerDataSource();
+        ds.setDriverClassName("com.mysql.cj.jdbc.Driver");
+        ds.setUrl("jdbc:mysql://localhost:3306/testdb");
+        ds.setUsername("root");
+        ds.setPassword("password");
+        return ds;
+    }
+
+    @Bean
+    public SessionFactory sessionFactory() {
+        org.hibernate.cfg.Configuration cfg = new org.hibernate.cfg.Configuration();
+        cfg.addAnnotatedClass(Account.class);
+        cfg.setProperties(hibernateProps());
+        return cfg.buildSessionFactory();
+    }
+
+    private Properties hibernateProps() {
+        Properties props = new Properties();
+        props.put("hibernate.dialect", "org.hibernate.dialect.MySQL8Dialect");
+        props.put("hibernate.hbm2ddl.auto", "update");
+        props.put("show_sql", "true");
+        return props;
+    }
+
+    @Bean
+    public HibernateTransactionManager txManager(SessionFactory sf) {
+        return new HibernateTransactionManager(sf);
+    }
+}
+
+5️ Main App — MainApp.java
+package com.example.bankapp;
+
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+
+public class MainApp {
+    public static void main(String[] args) {
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(AppConfig.class);
+        BankService bankService = context.getBean(BankService.class);
+
+        bankService.transferMoney(1001, 1002, 5000);
+        context.close();
+    }
+}
